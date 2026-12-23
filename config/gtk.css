@@ -1,0 +1,19 @@
+/* ONYX START */
+.xfce4-panel.background { background-color: rgba(0,0,0,0.0); }
+
+/* black-panel */
+.xfce4-panel.background { background: #000000; }
+/* BLACK_HOVER */
+tooltip, tooltip.background { background-color: #000000; border: 1px solid #222222; border-radius: 10px; }
+tooltip * { background-color: transparent; color: #ffffff; }
+.xfce4-panel button:hover { background: transparent; box-shadow: none; border-color: transparent; }
+/* NO_ACTIVE_BG */
+.xfce4-panel button:checked,
+.xfce4-panel button:active,
+.xfce4-panel button:checked:hover {
+    background: transparent;
+    background-image: none;
+    border-color: transparent;
+    box-shadow: inset 3px 0 0 0 #cbbeff;
+}
+/* ONYX END */
