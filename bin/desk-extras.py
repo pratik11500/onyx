@@ -9,6 +9,8 @@ BAR, R = 28, 16
 ACC = (0.80, 0.75, 1.0)
 ME = __file__
 CSS = b"""
+#upcard { background: #000000; border: 1px solid #333333; border-radius: 22px; padding: 16px; }
+#upcard label { color: #ffffff; }
 window { background: transparent; }
 #card { background: #000000; border: 1px solid #2c2838; border-radius: 22px; padding: 16px; }
 #card label { color: #e6e0e9; }
@@ -51,6 +53,24 @@ def slide(w, x, y):
     step()
     w.show_all()
     GLib.timeout_add(16, step)
+
+# ---------- uptime card ----------
+def uptime_seconds():
+    with open("/proc/uptime") as f:
+        return int(float(f.read().split()[0]))
+
+def uptime_card():
+    sec = uptime_seconds()
+    boot = GLib.DateTime.new_now_local().add_seconds(-sec).format("%a, %d %b  %I:%M %p")
+    box = Gtk.Box(orientation=1, spacing=6, name="upcard")
+    for text in ("Running for", '<span size="xx-large" weight="bold">%d h %d min</span>' % (sec // 3600, sec % 3600 // 60), "Booted " + boot):
+        label = Gtk.Label(xalign=0)
+        label.set_markup(text)
+        box.add(label)
+    w = popup(box)
+    a = area()
+    slide(w, a.x + 8, a.y + a.height - 170)
+    w.present()
 
 # ---------- app launcher and power menu ----------
 def popup(box):
@@ -235,6 +255,39 @@ def daemon():
     btn.connect("button-press-event", press)
     GLib.timeout_add(2000, lambda: btn.queue_draw() or True)
 
+    def draw_up(_, c):
+        clear(c)
+        sec = uptime_seconds()
+        h, m = sec // 3600, sec % 3600 // 60
+        c.set_source_rgb(0.3, 0.3, 0.3)
+        c.set_line_width(1)
+        for y in (3.5, 66.5):
+            c.move_to(7, y); c.line_to(21, y); c.stroke()
+        c.set_source_rgb(1, 1, 1)
+        c.set_line_width(1.5)
+        c.set_line_cap(cairo.LINE_CAP_ROUND)
+        c.arc(14, 18, 6, 0, math.tau)
+        c.stroke()
+        c.move_to(14, 15); c.line_to(14, 18); c.line_to(16.5, 19.5); c.stroke()
+        def text(t, y, size, bold, shade):
+            c.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, bold)
+            c.set_font_size(size)
+            c.set_source_rgb(shade, shade, shade)
+            c.move_to(14 - c.text_extents(t)[4] / 2, y)
+            c.show_text(t)
+        text("%dh" % h if h < 100 else "%dd" % (h // 24), 42, 11, cairo.FONT_WEIGHT_BOLD, 1)
+        text("%dm" % m, 56, 9.5, cairo.FONT_WEIGHT_NORMAL, 0.65)
+    up = overlay(0, a.y + a.height - 94 - 70, BAR, 70, draw_up, False)
+    up.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+    up.connect("button-press-event", lambda *x: subprocess.Popen(["python3", ME, "uptime"]))
+    def tip(_, x, y, key, box):
+        sec = uptime_seconds()
+        box.set_text("Running for %d h %d min" % (sec // 3600, sec % 3600 // 60))
+        return True
+    up.set_has_tooltip(True)
+    up.connect("query-tooltip", tip)
+    GLib.timeout_add(10000, lambda: up.queue_draw() or True)
+
     def draw_none(_, c):
         clear(c)
     total = Gdk.Screen.get_default().get_width()
@@ -344,7 +397,7 @@ def daemon():
     def fullscreen():
         w = screen.get_active_window()
         full = bool(w and w.is_fullscreen())
-        for o in corners + [btn, cover]:
+        for o in corners + [btn, cover, up]:
             o.set_visible(not full)
         return True
     GLib.timeout_add(700, fullscreen)
@@ -352,5 +405,5 @@ def daemon():
 style = Gtk.CssProvider()
 style.load_from_data(CSS)
 Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), style, 800)
-{"apps": apps, "power": power}.get(sys.argv[1] if len(sys.argv) > 1 else "", daemon)()
+{"apps": apps, "power": power, "uptime": uptime_card}.get(sys.argv[1] if len(sys.argv) > 1 else "", daemon)()
 Gtk.main()
