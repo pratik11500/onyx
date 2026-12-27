@@ -18,6 +18,7 @@ The installer asks for your `sudo` password, installs packages, backs up your Xf
 ## Features
 
 - Left bar with open apps (one icon per window), volume, battery and power button
+- Uptime on the left bar; click it to see when the PC booted
 - Top bar with a centred clock and calendar, disk and RAM meters
 - Click the disk or RAM meter for details: live usage, top apps, and what is filling the disk
 - Popups for volume, battery (with time left), calendar and power
